@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.animeextension.all.cloudstream
+package io.github.wasu_code.animeextension.all.cloudstream
 
 import com.lagradost.cloudstream3.AnimeLoadResponse
 import com.lagradost.cloudstream3.Episode

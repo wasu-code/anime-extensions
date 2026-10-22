@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.animeextension.all.cloudstream
+package io.github.wasu_code.animeextension.all.cloudstream
 
 import android.app.Application
 import android.util.Log

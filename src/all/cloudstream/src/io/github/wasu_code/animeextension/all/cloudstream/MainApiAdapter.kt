@@ -1,10 +1,11 @@
-package eu.kanade.tachiyomi.animeextension.all.cloudstream
+package io.github.wasu_code.animeextension.all.cloudstream
 
 import android.content.Context
 import android.util.Log
 import android.widget.Toast
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
+import androidx.preference.PreferenceScreen
 import com.lagradost.cloudstream3.CloudStreamApp
 import com.lagradost.cloudstream3.MainAPI
 import com.lagradost.cloudstream3.MainPageRequest
@@ -17,7 +18,6 @@ import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Track
-import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import okhttp3.Request
 import okhttp3.Response
@@ -155,7 +155,7 @@ open class MainApiAdapter(
 }
 
 class ConfigurableMainApiAdapter(val api: MainAPI) : MainApiAdapter(api), ConfigurableAnimeSource {
-    override fun setupPreferenceScreen(screen: androidx.preference.PreferenceScreen) {
+    override fun setupPreferenceScreen(screen: PreferenceScreen) {
         EditTextPreference(screen.context).apply {
             key = "OVERRIDE_PREFS"
             title = "Override Preferences"

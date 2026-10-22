@@ -1,5 +1,6 @@
-package eu.kanade.tachiyomi.animeextension.all.cloudstream
+package io.github.wasu_code.animeextension.all.cloudstream
 
+import android.app.AlertDialog
 import android.app.Application
 import android.util.Log
 import com.lagradost.cloudstream3.APIHolder
@@ -44,7 +45,7 @@ object PluginLoader {
                         // to allow user to override them manually from extension settings
                         val loggingContext = LoggingContext(context)
                         pluginInstance.openSettings = { ctx ->
-                            android.app.AlertDialog.Builder(ctx)
+                            AlertDialog.Builder(ctx)
                                 .setTitle("Settings accessed during load")
                                 .setMessage("${loggingContext.accessedKeys}")
                                 .setPositiveButton("OK", null)

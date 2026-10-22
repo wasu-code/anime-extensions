@@ -1,5 +1,6 @@
-package eu.kanade.tachiyomi.animeextension.all.cloudstream
+package io.github.wasu_code.animeextension.all.cloudstream
 
+import android.R
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.app.Application
@@ -32,6 +33,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.net.URL
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.collections.iterator
 
 object PluginCache {
     private val PLUGIN_MAP = mutableMapOf<String, List<SitePlugin>>()
@@ -74,7 +76,7 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
             key = "BTN_ADD_ALL"
             title = "Add all well known repos"
             summary = "Add all well known plugin repositories."
-            setIcon(android.R.drawable.ic_menu_add)
+            setIcon(R.drawable.ic_menu_add)
         }.also(screen::addPreference)
 
         val filtersCat = PreferenceCategory(screen.context).apply {
@@ -136,12 +138,12 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
         newPreference(screen.context) {
             title = "Purge all plugin files"
             summary = "${PluginManager.getPluginCount()} plugin(s) installed, ${APIHolder.allProviders.size} provider(s) loaded"
-            setIcon(android.R.drawable.ic_menu_delete)
+            setIcon(R.drawable.ic_menu_delete)
             setOnPreferenceClickListener {
                 AlertDialog.Builder(screen.context)
                     .setTitle("Purge plugins?")
                     .setMessage("This will remove all installed CloudStream plugins")
-                    .setIcon(android.R.drawable.ic_dialog_alert)
+                    .setIcon(R.drawable.ic_dialog_alert)
                     .setPositiveButton("Purge") { _, _ ->
                         scope.launch {
                             setEnabled(false)
@@ -292,7 +294,7 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
         val loadingPref = newPreference(screen.context) {
             key = "plugin_loading"
             summary = "Loading plugins..."
-            setIcon(android.R.drawable.button_onoff_indicator_off)
+            setIcon(R.drawable.button_onoff_indicator_off)
         }.also(screen::addPreference)
 
         scope.launch {
@@ -321,7 +323,7 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
                 if (pluginStates.isNotEmpty()) {
                     loadingPref.apply {
                         summary = "Showing ${pluginStates.size} plugins"
-                        setIcon(android.R.drawable.button_onoff_indicator_on)
+                        setIcon(R.drawable.button_onoff_indicator_on)
                     }
 
                     if (generation != requestGeneration.get()) { return@withContext }
@@ -356,17 +358,17 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
             setIcon(
                 when {
                     // update pending
-                    pluginState.updateAvailable == true -> android.R.drawable.ic_notification_overlay
+                    pluginState.updateAvailable == true -> R.drawable.ic_notification_overlay
                     // installed and working as expected
-                    installed && plugin.status == 1 -> android.R.drawable.star_big_on
+                    installed && plugin.status == 1 -> R.drawable.star_big_on
                     // installed but not working
-                    installed && plugin.status == 0 -> android.R.drawable.ic_notification_clear_all
+                    installed && plugin.status == 0 -> R.drawable.ic_notification_clear_all
                     // installed but slow or in beta state
-                    installed -> android.R.drawable.star_big_off
+                    installed -> R.drawable.star_big_off
                     // not installed and not expected to work
-                    plugin.status == 0 -> android.R.drawable.ic_notification_clear_all
+                    plugin.status == 0 -> R.drawable.ic_notification_clear_all
                     // available for download
-                    else -> android.R.drawable.stat_sys_download
+                    else -> R.drawable.stat_sys_download
                 },
             )
 
@@ -374,7 +376,7 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
                 val items = arrayOf("Install/Update", "Uninstall")
                 AlertDialog.Builder(context)
                     .setTitle("Manage Plugin")
-                    .setIcon(android.R.drawable.ic_dialog_dialer)
+                    .setIcon(R.drawable.ic_dialog_dialer)
                     .setItems(items) { _, which ->
                         setEnabled(false)
                         scope.launch(Dispatchers.Main) {
@@ -395,8 +397,8 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
 
                             if (success) {
                                 when (which) {
-                                    0 -> setIcon(android.R.drawable.star_big_on)
-                                    1 -> setIcon(android.R.drawable.stat_sys_download)
+                                    0 -> setIcon(R.drawable.star_big_on)
+                                    1 -> setIcon(R.drawable.stat_sys_download)
                                 }
                             } else {
                                 val message = when (which) {
@@ -404,7 +406,7 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
                                     else -> "Operation failed"
                                 }
                                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                                setIcon(android.R.drawable.ic_popup_disk_full)
+                                setIcon(R.drawable.ic_popup_disk_full)
                             }
 
                             setEnabled(true)

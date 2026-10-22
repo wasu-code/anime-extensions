@@ -26,9 +26,9 @@ class ExtensionPlugin : Plugin<Project> {
         val ext = extensions.create<ExtensionConfig>("extension")
         ext.contentWarning.convention(ContentWarning.SAFE)
 
-        // src/en/foo -> "en.foo"; final applicationId = "<namespace>.extension.en.foo"
+        // src/en/foo -> "en.foo"; final applicationId = "<namespace>.animeextension.en.foo"
         val idSuffix = "${parent!!.name}.$name"
-        val appId = "${config.namespace}.extension.$idSuffix"
+        val appId = "${config.namespace}.animeextension.$idSuffix"
         val keystore = rootProject.file("signingkey.jks")
 
         // An extension may ship its own AndroidManifest.xml (deep links).
@@ -36,7 +36,7 @@ class ExtensionPlugin : Plugin<Project> {
         val mainManifest = if (ownManifest.exists()) ownManifest else rootProject.file("core/AndroidManifest.xml")
 
         extensions.configure<ApplicationExtension> {
-            namespace = "${config.namespace}.extension"
+            namespace = "${config.namespace}.animeextension"
 
             defaultConfig.targetSdk = TARGET_SDK
             defaultConfig.applicationIdSuffix = idSuffix

@@ -1,9 +1,10 @@
-package eu.kanade.tachiyomi.animeextension.all.cloudstream
+package io.github.wasu_code.animeextension.all.cloudstream
 
 import android.app.Application
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.BufferedInputStream
@@ -82,7 +83,7 @@ object PluginRegistry {
     private val CONTEXT = Injekt.get<Application>()
     private val REGISTRY_FILE = File(CONTEXT.filesDir, "cloudstream/plugins.json")
 
-    private val JSON = kotlinx.serialization.json.Json {
+    private val JSON = Json {
         ignoreUnknownKeys = true
         prettyPrint = true
     }
