@@ -5,4 +5,4 @@ internal const val TARGET_SDK = 37
 internal const val JAVA_VERSION = 17 // tachiyomix itself targets 17; a consumer must be >= its dependencies
 
 // Written into the manifest as `tachiyomix.extensionLib` and used as the major.minor of versionName.
-internal const val EXTENSION_LIB = "1.6"
+internal const val EXTENSION_LIB = "16"
