@@ -16,7 +16,7 @@ class CloudStreamFactory : AnimeSourceFactory {
         Log.d("CloudStream", "Loaded ${apis.size} sources")
         return (
             apis.map { api ->
-                if (api.mayHaveSettings == true) ConfigurableMainApiAdapter(api) else MainApiAdapter(api)
+                ConfigurableMainApiAdapter(api)
             } + CloudStreamSettings()
             ) as List<AnimeSource>
     }

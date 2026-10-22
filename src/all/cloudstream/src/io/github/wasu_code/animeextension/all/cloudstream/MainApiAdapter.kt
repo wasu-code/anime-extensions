@@ -205,22 +205,22 @@ class ConfigurableMainApiAdapter(val api: MainAPI) : MainApiAdapter(api), Config
                 """.trimIndent()
             }.also(screen::addPreference)
 
-        Preference::class.java
-            .getConstructor(Context::class.java)
-            .newInstance(screen.context)
-            .apply {
-                key = "DUMMY53829"
-                title = "Open Plugin Settings"
-
-                setOnPreferenceClickListener {
-                    try {
-                        api.openSettings?.invoke(screen.context)
-                    } catch (e: Exception) {
-                        Log.e("CloudStream", "Failed to open settings for ${api.name}", e)
-                    }
-                    true
-                }
-            }
-            .also(screen::addPreference)
+//        Preference::class.java
+//            .getConstructor(Context::class.java)
+//            .newInstance(screen.context)
+//            .apply {
+//                key = "DUMMY53829"
+//                title = "Open Plugin Settings"
+//
+//                setOnPreferenceClickListener {
+//                    try {
+//                        api.openSettings?.invoke(screen.context)
+//                    } catch (e: Exception) {
+//                        Log.e("CloudStream", "Failed to open settings for ${api.name}", e)
+//                    }
+//                    true
+//                }
+//            }
+//            .also(screen::addPreference)
     }
 }
