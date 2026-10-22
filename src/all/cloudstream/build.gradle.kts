@@ -1,13 +1,16 @@
-import org.jmailen.gradle.kotlinter.tasks.FormatTask
-import org.jmailen.gradle.kotlinter.tasks.LintTask
-
-ext {
-    extName = 'CloudStream'
-    extClass = '.CloudStreamFactory'
-    extVersionCode = 1
+plugins {
+    id("ext-android")
 }
 
-apply from: "$rootDir/common.gradle"
+extension {
+    name = "CloudStream"
+    className = ".CloudStreamFactory"
+    versionCode = 1
+
+    source {
+        lang = "all"
+    }
+}
 
 dependencies {
     //noinspection UseTomlInstead
@@ -40,18 +43,9 @@ dependencies {
 //    implementation("androidx.appcompat:appcompat:1.7.1")
 }
 
-android {
-//    compileSdkVersion 34 // to support androidx.appcompat:appcompat:1.7.1
-    kotlinOptions {
-        freeCompilerArgs += "-Xmulti-platform"
-    }
-}
-
-// Exclude CloudStream files from lint
-tasks.withType(LintTask).configureEach {
-    exclude("com/lagradost/**")
-}
-
-tasks.withType(FormatTask).configureEach {
-    exclude("com/lagradost/**")
-}
+//android {
+////    compileSdkVersion 34 // to support androidx.appcompat:appcompat:1.7.1
+//    kotlinOptions {
+//        freeCompilerArgs += "-Xmulti-platform"
+//    }
+//}

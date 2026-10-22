@@ -13,6 +13,7 @@ import com.lagradost.cloudstream3.utils.ExtractorLink
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
+import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Track
@@ -117,9 +118,13 @@ open class MainApiAdapter(
 
     override fun episodeListParse(response: Response): List<SEpisode> = throw UnsupportedOperationException()
 
+    override fun seasonListParse(response: Response): List<SAnime> {
+        TODO("Not yet implemented")
+    }
+
     // === Video Streams ===
 
-    override suspend fun getVideoList(episode: SEpisode): List<Video> {
+    override suspend fun getHosterList(episode: SEpisode): List<Hoster> {
         val videos = mutableListOf<ExtractorLink>()
         val subs = mutableListOf<Track>()
         try {
@@ -137,10 +142,16 @@ open class MainApiAdapter(
             throw UnsupportedOperationException("Not implemented")
         }
 
-        return videos.map { it.toVideo(subs) }
+        return listOf(
+            Hoster(
+                hosterUrl = "",
+                hosterName = "VARIOUS",
+                videoList = videos.map { it.toVideo(subs) }
+            )
+        )
     }
 
-    override fun videoListParse(response: Response): List<Video> = throw UnsupportedOperationException()
+    override fun hosterListParse(response: Response): List<Hoster> = throw UnsupportedOperationException("Not Used")
 }
 
 class ConfigurableMainApiAdapter(val api: MainAPI) : MainApiAdapter(api), ConfigurableAnimeSource {
