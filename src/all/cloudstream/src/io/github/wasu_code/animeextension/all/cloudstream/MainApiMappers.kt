@@ -6,7 +6,6 @@ import com.lagradost.cloudstream3.HomePageResponse
 import com.lagradost.cloudstream3.LiveStreamLoadResponse
 import com.lagradost.cloudstream3.LoadResponse
 import com.lagradost.cloudstream3.MovieLoadResponse
-import com.lagradost.cloudstream3.Prerelease
 import com.lagradost.cloudstream3.SearchResponse
 import com.lagradost.cloudstream3.SearchResponseList
 import com.lagradost.cloudstream3.ShowStatus
@@ -115,7 +114,6 @@ fun HomePageResponse.toAnimePage(): AnimesPage {
     )
 }
 
-@OptIn(Prerelease::class)
 fun SearchResponseList.toAnimePage(): AnimesPage {
     return AnimesPage(
         animes = items.map { it.toSAnime() },
@@ -125,11 +123,10 @@ fun SearchResponseList.toAnimePage(): AnimesPage {
 
 fun ExtractorLink.toVideo(subs: List<Track> = emptyList()): Video {
     return Video(
-        url = url,
-        quality = quality.toString(),
+        videoTitle = quality.toString(),
         videoUrl = url,
         headers = headers.toHeaders(),
-        subtitleTracks = subs,
+        subtitleTracks = subs
     )
 }
 
