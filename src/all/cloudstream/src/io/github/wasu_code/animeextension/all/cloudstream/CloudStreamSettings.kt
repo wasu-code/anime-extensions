@@ -456,11 +456,6 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
     override suspend fun getSeasonList(anime: SAnime): List<SAnime> = throw UnsupportedOperationException("Not Used")
     override suspend fun getHosterList(episode: SEpisode): List<Hoster> =  throw UnsupportedOperationException("Not Used")
     override suspend fun getVideoList(hoster: Hoster): List<Video> = throw UnsupportedOperationException("Not Used")
-    override suspend fun getRelatedAnimeList(
-        anime: SAnime,
-        exceptionHandler: (Throwable) -> Unit,
-        pushResults: suspend (relatedAnime: Pair<String, List<SAnime>>, completed: Boolean) -> Unit
-    ) = throw UnsupportedOperationException("Not Used")
 }
 
 //  === Preference Helpers ====================================================

@@ -64,10 +64,3 @@ dependencies {
     //noinspection UseTomlInstead
 //    implementation("androidx.appcompat:appcompat:1.7.1")
 }
-
-//android {
-////    compileSdkVersion 34 // to support androidx.appcompat:appcompat:1.7.1
-//    kotlinOptions {
-//        freeCompilerArgs += "-Xmulti-platform"
-//    }
-//}

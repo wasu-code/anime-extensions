@@ -34,7 +34,7 @@ object PluginLoader {
             loader.getResourceAsStream("manifest.json").use { stream ->
                 if (stream == null) return false
                 InputStreamReader(stream).use { reader ->
-                    val manifest = parseJson(reader, BasePlugin.Manifest::class.java)
+                    val manifest = parseJson<BasePlugin.Manifest>(reader.readText())
                     val pluginClass = loader.loadClass(manifest.pluginClassName)
                     val pluginInstance = pluginClass.getDeclaredConstructor().newInstance() as BasePlugin
 
