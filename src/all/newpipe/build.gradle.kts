@@ -13,7 +13,7 @@ buildscript {
 
     dependencies {
         //noinspection UseTomlInstead
-        classpath("com.github.teamnewpipe:NewPipeExtractor:v0.26.5")
+        classpath("com.github.teamnewpipe:NewPipeExtractor:v0.27.1")
     }
 }
 
@@ -38,7 +38,8 @@ extension {
         }
 }
 
-val extractorsLibVersion = "v0.26.5"
+/** Remeber to update in buildscript block as well */
+val extractorsLibVersion = "v0.27.1"
 
 dependencies {
     //noinspection UseTomlInstead
