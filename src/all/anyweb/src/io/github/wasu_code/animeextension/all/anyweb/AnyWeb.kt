@@ -19,6 +19,7 @@ import main.java.eu.kanade.tachiyomi.lib.playlistutils.PlaylistUtils
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.util.asJsoup
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.Response
 import org.jsoup.nodes.Document
@@ -122,6 +123,8 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
      * Uses [ParsingStrategy.EPISODE_PAGE] as fallback.
      */
     fun guessParsingStrategy(response: Response, document: Document): ParsingStrategy {
+        //TODO: if multiple words "Season" are in html use SESON_INDEX
+
         // mimeType suggest video or playlist
         val isDirectLink = response.headers["Content-Type"]?.let {
             it.startsWith("video/") || it.endsWith("vnd.apple.mpegurl")
@@ -195,7 +198,7 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
         createEntry: (Element, Int) -> T,
     ): List<T> {
         val document = network.client.newCall(GET(url, headers)).execute().asJsoup()
-        //TODO if URL contains fragment (like #someId) use it when searching
+        val fragment = url.toHttpUrl().fragment
 
         // Ignore links in footer/header
         val excludeSelector =
@@ -215,7 +218,9 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
             weights += maxOf(1, maxDepth - (d - 1)) // e.g. depth 1 = 3, depth 2 = 2, etc.
         }
 
-        val candidates = document.select("*").filter { element ->
+        val root = fragment?.let { document.getElementById(it) } ?: document
+
+        val candidates = root.select("*").filter { element ->
             selectors.any { sel -> element.select(sel).isNotEmpty() }
         }
 
@@ -291,6 +296,9 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
                 )
             }
             ParsingStrategy.EPISODE_PAGE -> {
+                //TODO: parse the itemprop=video itemtype=http://schema.org/VideoObject to get description and thumbnail
+                // use them if available and use findVideos inside or just proceed to findVideos
+                // val root = if videoObjects.notEmpty() then videoObject else document
                 val title = findTitle(document)
                 findVideos(document).map { videoUrl ->
                     SEpisode.create().apply {
@@ -302,17 +310,6 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
             ParsingStrategy.EPISODE_INDEX -> episodesFromIndex(url, indexDepth).map {
                 it.url = wrapUrl(it.url, ParsingStrategy.EPISODE_PAGE)
                 it
-            }
-            ParsingStrategy.SEASON_INDEX -> {
-                //TODO: use seasons instead of joining it here
-                val seasons = episodesFromIndex(url, indexDepth)
-                seasons.flatMapIndexed { seasonIndex, season ->
-                    episodesFromIndex(season.url, indexDepth).map { episode ->
-                        episode.episode_number = seasonIndex + (episode.episode_number + 1) / 100f
-                        episode.url = wrapUrl(episode.url, ParsingStrategy.EPISODE_PAGE)
-                        episode
-                    }
-                }
             }
             else -> emptyList()
         }
