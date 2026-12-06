@@ -212,6 +212,16 @@ class NewPipeSource(val service: StreamingService) : AnimeHttpSource(), Configur
         }
     }
 
+//    @OptIn(AnikkuOnly::class)
+//    override suspend fun fetchRelatedAnimeList(anime: SAnime): List<SAnime> {
+//        val url = baseUrl + anime.url
+//
+//        if (service.getLinkTypeByUrl(url) == STREAM) {
+//            val info = StreamInfo.getInfo(url)
+//            return info.relatedItems.map { it.toSAnime().log {it.title} }
+//        } else throw UnsupportedOperationException("Unsupported LinkType")
+//    }
+
     override suspend fun getEpisodeList(anime: SAnime): List<SEpisode> {
         val url = baseUrl + anime.url
 

@@ -15,9 +15,9 @@ import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Response
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.stream.Description
-import org.schabi.newpipe.extractor.stream.Description.HTML
-import org.schabi.newpipe.extractor.stream.Description.MARKDOWN
-import org.schabi.newpipe.extractor.stream.Description.PLAIN_TEXT
+import org.schabi.newpipe.extractor.stream.Description.Type.HTML
+import org.schabi.newpipe.extractor.stream.Description.Type.MARKDOWN
+import org.schabi.newpipe.extractor.stream.Description.Type.PLAIN_TEXT
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
@@ -26,7 +26,6 @@ import java.util.Locale
 fun Description.text(): String = when (this.type) {
     PLAIN_TEXT, MARKDOWN -> this.content
     HTML -> Jsoup.parse(this.content).wholeText()
-    else -> "<invalid description type>"
 }
 
 fun String.md5(): String {
