@@ -5,6 +5,13 @@
 
     <application android:icon="@mipmap/ic_launcher" android:allowBackup="false" android:label="${appName}">
 
+        <!-- tachiyomix 1.6 -->
+        <!-- TODO: check syntax for name/contentwarning/extnsionLib -->
+        <meta-data android:name="tachiyomix.name" android:value="${extName}" />
+        <meta-data android:name="tachiyomix.contentWarning" android:value="${contentWarning}" />
+        <meta-data android:name="tachiyomix.extensionLib" android:value="${extensionLib}" />
+
+        <!-- Pre-1.6 flag, kept for hosts that do not read tachiyomix.contentWarning -->
         <meta-data android:name="tachiyomi.animeextension.class" android:value="${extClass}" />
         <meta-data android:name="tachiyomi.animeextension.nsfw" android:value="${nsfw}" />
 

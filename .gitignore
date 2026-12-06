@@ -5,8 +5,11 @@
 build/
 /captures
 .idea/
+.vscode/
 *.iml
 repo/
 apk/
 gen
 generated-src/
+.kotlin
+*.jks

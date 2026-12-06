@@ -1,54 +1,53 @@
-apply(from = "repositories.gradle.kts")
+pluginManagement {
+    // Our own Gradle plugins (ext-android, lib-android, base-android) live in this included build.
+    includeBuild("gradle/build-logic")
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
 
+dependencyResolutionManagement {
+    // Modules may not declare their own repositories; everything is resolved from here.
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+        // tachiyomix and injekt are published through JitPack; only ask it for com.github.* artifacts.
+        maven(url = "https://www.jitpack.io") {
+            content { includeGroupByRegex("com\\.github\\..*") }
+        }
+    }
+}
+
+/**
+ * Add or remove modules to load as needed for local development here.
+ */
+loadAllIndividualExtensions()
+// loadIndividualExtension("all", "mangadex")
+
+/**
+ * ===================================== COMMON CONFIGURATION ======================================
+ */
 include(":core")
+include(":utils")
 
 // Load all modules under /lib
 File(rootDir, "lib").eachDir { include("lib:${it.name}") }
 
-// Load all modules under /lib-multisrc
-File(rootDir, "lib-multisrc").eachDir { include("lib-multisrc:${it.name}") }
-
-if (System.getenv("CI") != "true") {
-    // Local development (full project build)
-
-    /**
-     * Add or remove modules to load as needed for local development here.
-     */
-    loadAllIndividualExtensions()
-    // loadIndividualExtension("all", "jellyfin")
-} else {
-    // Running in CI (GitHub Actions)
-
-    val chunkSize = System.getenv("CI_CHUNK_SIZE").toInt()
-    val chunk = System.getenv("CI_CHUNK_NUM").toInt()
-
-    // Loads individual extensions
-    File(rootDir, "src").getChunk(chunk, chunkSize)?.forEach {
-        loadIndividualExtension(it.parentFile.name, it.name)
-    }
-}
-
+/**
+ * ======================================== HELPER FUNCTION ========================================
+ */
 fun loadAllIndividualExtensions() {
     File(rootDir, "src").eachDir { dir ->
         dir.eachDir { subdir ->
-            loadIndividualExtension(dir.name, subdir.name)
+            include("src:${dir.name}:${subdir.name}")
         }
     }
 }
 fun loadIndividualExtension(lang: String, name: String) {
     include("src:$lang:$name")
-}
-
-fun File.getChunk(chunk: Int, chunkSize: Int): List<File>? {
-    return listFiles()
-        // Lang folder
-        ?.filter { it.isDirectory }
-        // Extension subfolders
-        ?.mapNotNull { dir -> dir.listFiles()?.filter { it.isDirectory } }
-        ?.flatten()
-        ?.sortedBy { it.name }
-        ?.chunked(chunkSize)
-        ?.get(chunk)
 }
 
 fun File.eachDir(block: (File) -> Unit) {

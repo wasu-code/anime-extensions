@@ -1,21 +1,14 @@
+// The root project builds nothing itself. It only puts the Android and Kotlin Gradle plugins on the
+// classpath ONCE (`apply false`), so that every module and our own plugins in gradle/build-logic share
+// the same plugin classes. Versions come from gradle/libs.versions.toml.
 buildscript {
-    repositories {
-        mavenCentral()
-        google()
-        maven(url = "https://plugins.gradle.org/m2/")
-    }
     dependencies {
-        classpath(libs.gradle.agp)
-        classpath(libs.gradle.kotlin)
-        classpath(libs.gradle.kotlin.serialization)
-        classpath(libs.gradle.kotlinter)
+        classpath(libs.kotlin.gradle)
     }
 }
 
-allprojects {
-    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-        kotlinOptions {
-            jvmTarget = JavaVersion.VERSION_1_8.toString()
-        }
-    }
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
 }

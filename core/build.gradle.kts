@@ -1,25 +1,16 @@
 plugins {
-    id("com.android.library")
+    alias(libs.plugins.android.library)
+    id("base-android")
 }
 
+// :core contains no code. It only ships the manifest template and the default launcher icons that
+// every extension inherits (an extension can override the icons with its own res/ folder).
 android {
-    compileSdk = AndroidConfig.compileSdk
-    namespace = AndroidConfig.coreNamespace
-
-    defaultConfig {
-        minSdk = AndroidConfig.minSdk
-    }
-
     sourceSets {
         named("main") {
             manifest.srcFile("AndroidManifest.xml")
-            res.setSrcDirs(listOf("res"))
-        }
-    }
-
-    libraryVariants.all {
-        generateBuildConfigProvider?.configure {
-            enabled = false
+            res.directories.clear()
+            res.directories.add("res")
         }
     }
 }
