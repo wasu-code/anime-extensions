@@ -123,8 +123,6 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
      * Uses [ParsingStrategy.EPISODE_PAGE] as fallback.
      */
     fun guessParsingStrategy(response: Response, document: Document): ParsingStrategy {
-        //TODO: if multiple words "Season" are in html use SESON_INDEX
-
         // mimeType suggest video or playlist
         val isDirectLink = response.headers["Content-Type"]?.let {
             it.startsWith("video/") || it.endsWith("vnd.apple.mpegurl")
@@ -296,9 +294,6 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
                 )
             }
             ParsingStrategy.EPISODE_PAGE -> {
-                //TODO: parse the itemprop=video itemtype=http://schema.org/VideoObject to get description and thumbnail
-                // use them if available and use findVideos inside or just proceed to findVideos
-                // val root = if videoObjects.notEmpty() then videoObject else document
                 val title = findTitle(document)
                 findVideos(document).map { videoUrl ->
                     SEpisode.create().apply {
@@ -378,6 +373,7 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
     }
 
     //
+    //TODO search in JSON-LD as well
     fun findTitle(document: Document): String =
         document.selectFirst("[itemprop=video] meta[itemprop=name]")?.attr("content")
             ?: document.selectFirst("meta[property=og:title]")?.attr("content")
