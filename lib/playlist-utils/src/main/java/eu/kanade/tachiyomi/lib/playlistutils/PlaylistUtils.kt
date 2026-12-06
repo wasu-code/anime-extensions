@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.lib.playlistutils
+package main.java.eu.kanade.tachiyomi.lib.playlistutils
 
 import android.net.Uri
 import eu.kanade.tachiyomi.animesource.model.Track
@@ -8,11 +8,12 @@ import eu.kanade.tachiyomi.util.asJsoup
 import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
-import okhttp3.internal.commonEmptyHeaders
 import java.io.File
 import kotlin.math.abs
 
-class PlaylistUtils(private val client: OkHttpClient, private val headers: Headers = commonEmptyHeaders) {
+private val EMPTY_HEADERS = Headers.Builder().build()
+
+class PlaylistUtils(private val client: OkHttpClient, private val headers: Headers = EMPTY_HEADERS) {
 
     // ================================ M3U8 ================================
 
@@ -93,12 +94,11 @@ class PlaylistUtils(private val client: OkHttpClient, private val headers: Heade
         if (PLAYLIST_SEPARATOR !in masterPlaylist) {
             return listOf(
                 Video(
-                    playlistUrl,
-                    videoNameGen("Video"),
-                    playlistUrl,
+                    videoTitle = videoNameGen("Video"),
+                    videoUrl = playlistUrl,
                     headers = masterHeaders,
                     subtitleTracks = subtitleList,
-                    audioTracks = audioList,
+                    audioTracks = audioList
                 ),
             )
         }
@@ -146,12 +146,11 @@ class PlaylistUtils(private val client: OkHttpClient, private val headers: Heade
             } ?: return@mapNotNull null
 
             Video(
-                videoUrl,
-                videoNameGen(resolution),
-                videoUrl,
+                videoTitle = videoNameGen(resolution),
+                videoUrl = videoUrl,
                 headers = videoHeadersGen(headers, referer, videoUrl),
                 subtitleTracks = subtitleTracks,
-                audioTracks = audioTracks,
+                audioTracks = audioTracks
             )
         }
     }
@@ -314,12 +313,11 @@ class PlaylistUtils(private val client: OkHttpClient, private val headers: Heade
             val videoUrl = videoSrc.text()
 
             Video(
-                videoUrl,
-                videoNameGen(res, bandwidth),
-                videoUrl,
-                audioTracks = audioTracks,
-                subtitleTracks = subtitleList,
+                videoTitle = videoNameGen(res, bandwidth),
+                videoUrl = videoUrl,
                 headers = videoHeadersGen(headers, referer, videoUrl),
+                subtitleTracks = subtitleList,
+                audioTracks = audioTracks
             )
         }
     }

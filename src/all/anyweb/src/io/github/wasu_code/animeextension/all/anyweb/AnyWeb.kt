@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.animeextension.all.anyweb
+package io.github.wasu_code.animeextension.all.anyweb
 
 import android.app.Application
 import android.text.InputType
@@ -8,13 +8,14 @@ import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
+import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.Hoster.Companion.toHosterList
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
-import eu.kanade.tachiyomi.lib.playlistutils.PlaylistUtils
+import main.java.eu.kanade.tachiyomi.lib.playlistutils.PlaylistUtils
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.util.asJsoup
@@ -84,10 +85,20 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
         if (!query.startsWith("http")) throw UnsupportedOperationException("URL expected")
 
         val parsingStrategyIndex = filters.find { it is ParsingStrategyFilter }?.state
-        val parsingStrategy = ParsingStrategy.values()[parsingStrategyIndex as Int]
+        val parsingStrategy = ParsingStrategy.entries[parsingStrategyIndex as Int]
+
+        val indexDepth = (filters.find { it is IndexDepthFilter }?.state as String).toIntOrNull()
 
         val entry = SAnime.create().apply {
-            url = wrapUrl(query, parsingStrategy)
+            url = if (indexDepth == null) {
+                wrapUrl(query, parsingStrategy)
+            } else {
+                wrapUrl(query, parsingStrategy, indexDepth)
+            }
+        }
+
+        if (parsingStrategy == ParsingStrategy.SEASON_INDEX) {
+            entry.apply { fetch_type = FetchType.Seasons }
         }
 
         return AnimesPage(listOf(entry), false)
@@ -100,7 +111,7 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
 
     class ParsingStrategyFilter : AnimeFilter.Select<String>(
         "Parsing strategy",
-        ParsingStrategy.values().map { it.toString() }.toTypedArray(),
+        ParsingStrategy.entries.map { it.toString() }.toTypedArray(),
         0,
     )
 
@@ -172,14 +183,26 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
         return url
     }
 
-    private fun episodesFromIndex(url: String, maxDepth: Int): List<SEpisode> {
+    override suspend fun getSeasonList(anime: SAnime): List<SAnime> {
+        val (_, url, indexDepth) = unwrapUrl(anime.url)
+
+        return animeFromIndex(url, indexDepth)
+    }
+
+    private fun <T> entriesFromIndex(
+        url: String,
+        maxDepth: Int,
+        createEntry: (Element, Int) -> T,
+    ): List<T> {
         val document = network.client.newCall(GET(url, headers)).execute().asJsoup()
+        //TODO if URL contains fragment (like #someId) use it when searching
 
         // Ignore links in footer/header
-        val excludeSelector = preferences.getString("INDEX_EXCLUDE_SELECTOR", null) ?: EXCLUDE_SELECTOR_DEFAULTS
-        document.select(excludeSelector).forEach { it.remove() }
+        val excludeSelector =
+            preferences.getString("INDEX_EXCLUDE_SELECTOR", null)
+                ?: EXCLUDE_SELECTOR_DEFAULTS
 
-//        val maxDepth = preferences.getString("INDEX_DEPTH", null)?.toIntOrNull() ?: 3
+        document.select(excludeSelector).forEach { it.remove() }
 
         val selectors = mutableListOf<String>()
         val weights = mutableListOf<Int>()
@@ -201,6 +224,7 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
 
         for (container in candidates) {
             var score = 0
+
             for ((i, sel) in selectors.withIndex()) {
                 val count = container.select(sel).size
                 score += count * weights[i]
@@ -212,15 +236,37 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
             }
         }
 
-        val chapters = bestContainer?.select("a")?.mapIndexed { index, a ->
+        val items = bestContainer?.select("a")?.mapIndexed { index, a ->
+            createEntry(a, index)
+        } ?: emptyList()
+
+        return items.reversed()
+    }
+
+    private fun episodesFromIndex(
+        url: String,
+        maxDepth: Int,
+    ): List<SEpisode> {
+        return entriesFromIndex(url, maxDepth) { a, index ->
             SEpisode.create().apply {
                 name = a.text().ifBlank { "Untitled" }
                 this.url = a.absUrl("href")
                 episode_number = index.toFloat()
             }
-        } ?: emptyList()
+        }
+    }
 
-        return chapters.reversed()
+    private fun animeFromIndex(
+        url: String,
+        maxDepth: Int,
+    ): List<SAnime> {
+        return entriesFromIndex(url, maxDepth) { a, _ ->
+            SAnime.create().apply {
+                title = a.text().ifBlank { "Untitled" }
+                this.url = wrapUrl(a.absUrl("href"), ParsingStrategy.EPISODE_INDEX)
+                thumbnail_url = a.selectFirst("img")?.absUrl("src")
+            }
+        }
     }
 
     override suspend fun getEpisodeList(anime: SAnime): List<SEpisode> {

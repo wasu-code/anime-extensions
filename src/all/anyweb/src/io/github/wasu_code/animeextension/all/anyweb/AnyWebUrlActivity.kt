@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.animeextension.all.anyweb
+package io.github.wasu_code.animeextension.all.anyweb
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
