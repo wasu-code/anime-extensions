@@ -10,16 +10,18 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceScreen
 import androidx.preference.SwitchPreferenceCompat
-import eu.kanade.tachiyomi.animeextension.BuildConfig
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
+import eu.kanade.tachiyomi.animesource.model.Hoster
+import eu.kanade.tachiyomi.animesource.model.Hoster.Companion.toHosterList
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import io.github.wasu_code.animeextension.BuildConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -297,7 +299,11 @@ class NewPipeSource(val service: StreamingService) : AnimeHttpSource(), Configur
         }
     }
 
-    override suspend fun getVideoList(episode: SEpisode): List<Video> {
+    override suspend fun getHosterList(episode: SEpisode): List<Hoster> {
+        return getVideoList(episode).toHosterList()
+    }
+
+    private suspend fun getVideoList(episode: SEpisode): List<Video> {
         // If SEpisode is a playlist, trigger search with intent instead of parsing
         if (handlePlaylistInVideoList(episode)) throw Exception("Searching for playlist")
 
@@ -306,7 +312,7 @@ class NewPipeSource(val service: StreamingService) : AnimeHttpSource(), Configur
 
         // info.streamSegments
 
-        // Subtitles are provided in ttml format (for yt). Host app doesn't support ttml
+        // Subtitles are provided in TTML format (for yt). Host app doesn't support ttml
         // val subtitleTracks = info.subtitles.map {Track(it.content, it.locale.language + it.format) }
 
         val allowSubsConversion = preferences.getBoolean("CONVERT_SUBTITLES", true)
@@ -385,11 +391,10 @@ class NewPipeSource(val service: StreamingService) : AnimeHttpSource(), Configur
         fun VideoStream.toVideo(isMuted: Boolean = false): Video {
             val suffix = if (isMuted) " 🔇" else ""
             return Video(
-                content,
-                "$quality ($resolution) $format$suffix",
-                content,
+                videoTitle = "$quality ($resolution) $format$suffix",
+                videoUrl = content,
                 subtitleTracks = subtitleTracks,
-                audioTracks = audioTracks,
+                audioTracks = audioTracks
             )
         }
 
@@ -555,15 +560,12 @@ class NewPipeSource(val service: StreamingService) : AnimeHttpSource(), Configur
     // Unused
     override fun latestUpdatesParse(response: Response): AnimesPage = throw UnsupportedOperationException("Not Used")
     override fun latestUpdatesRequest(page: Int): Request = throw UnsupportedOperationException("Not Used")
-    override fun searchAnimeRequest(
-        page: Int,
-        query: String,
-        filters: AnimeFilterList,
-    ): Request = throw UnsupportedOperationException("Not Used")
+    override fun searchAnimeRequest(page: Int, query: String, filters: AnimeFilterList): Request = throw UnsupportedOperationException("Not Used")
     override fun searchAnimeParse(response: Response): AnimesPage = throw UnsupportedOperationException("Not Used")
     override fun animeDetailsParse(response: Response): SAnime = throw UnsupportedOperationException("Not Used")
     override fun episodeListParse(response: Response): List<SEpisode> = throw UnsupportedOperationException("Not Used")
-    override fun videoListParse(response: Response): List<Video> = throw UnsupportedOperationException("Not Used")
+    override fun seasonListParse(response: Response): List<SAnime>  = throw UnsupportedOperationException("Not Used")
+    override fun hosterListParse(response: Response): List<Hoster>  = throw UnsupportedOperationException("Not Used")
     override fun popularAnimeRequest(page: Int): Request = throw UnsupportedOperationException("Not Used")
     override fun popularAnimeParse(response: Response): AnimesPage = throw UnsupportedOperationException("Not Used")
 }

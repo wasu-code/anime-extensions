@@ -1,0 +1,57 @@
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.StreamingService
+
+plugins {
+    id("ext-android")
+}
+
+buildscript {
+    repositories {
+        mavenCentral()
+        maven("https://jitpack.io")
+    }
+
+    dependencies {
+        //noinspection UseTomlInstead
+        classpath("com.github.teamnewpipe:NewPipeExtractor:v0.26.5")
+    }
+}
+
+extension {
+    name = "NewPipe"
+    className = ".NewPipeFactory"
+    versionCode = 1
+
+    val blacklist: List<StreamingService> = listOf(
+        ServiceList.Bandcamp,
+        ServiceList.SoundCloud,
+    )
+
+    ServiceList.all()
+        .filterNot { it in blacklist }
+        .forEach { service ->
+            source {
+                lang = "all"
+                name = service.serviceInfo.name
+                baseUrl = service.baseUrl
+            }
+        }
+}
+
+val extractorsLibVersion = "v0.26.5"
+
+dependencies {
+    //noinspection UseTomlInstead
+    implementation("com.github.teamnewpipe:NewPipeExtractor:$extractorsLibVersion")
+    compileOnly(libs.preference.ktx)
+}
+
+android {
+    defaultConfig {
+        buildConfigField(
+            "String",
+            "LIB_VERSION",
+            "\"$extractorsLibVersion\""
+        )
+    }
+}
