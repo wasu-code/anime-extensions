@@ -8,6 +8,8 @@ import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
+import eu.kanade.tachiyomi.animesource.model.Hoster
+import eu.kanade.tachiyomi.animesource.model.Hoster.Companion.toHosterList
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Video
@@ -32,7 +34,7 @@ import kotlin.text.startsWith
  *
  * One of: [AUTO], [DIRECT_LINK], [EPISODE_PAGE], [EPISODE_INDEX], [SEASON_INDEX]
  */
-enum class ParsingStrategy() {
+enum class ParsingStrategy {
     /** Tries to automatically determine the best parsing strategy based on the URL or content. */
     AUTO,
 
@@ -53,7 +55,6 @@ const val EXCLUDE_SELECTOR_DEFAULTS = "nav, footer, header, aside, .comments"
 
 val REGEX = "http://(.*)\\.(.*)\\.aniyomi\\.invalid/(.*)".toRegex()
 
-@Suppress("unused")
 class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
     override val name = "AnyWeb"
     override val baseUrl = ""
@@ -152,12 +153,14 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
                 title = findTitle(document)
                 description = findDescription(document)
                 thumbnail_url = findCover(document)
+                author = findAuthor(document)
                 status = SAnime.COMPLETED
             }
             else -> anime.apply {
                 title = findTitle(document)
                 description = findDescription(document)
                 thumbnail_url = findCover(document)
+                author = findAuthor(document)
             }
         }
 
@@ -255,6 +258,7 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
                 it
             }
             ParsingStrategy.SEASON_INDEX -> {
+                //TODO: use seasons instead of joining it here
                 val seasons = episodesFromIndex(url, indexDepth)
                 seasons.flatMapIndexed { seasonIndex, season ->
                     episodesFromIndex(season.url, indexDepth).map { episode ->
@@ -270,7 +274,9 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
         return episodes
     }
 
-    override suspend fun getVideoList(episode: SEpisode): List<Video> {
+    override suspend fun getHosterList(episode: SEpisode): List<Hoster> = getVideoList(episode).toHosterList()
+
+    private suspend fun getVideoList(episode: SEpisode): List<Video> {
         var (parsingStrategy, url) = unwrapUrl(episode.url)
 
         // if url still requires parsing, fetch page and find video url
@@ -294,10 +300,9 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
             )
             else -> listOf(
                 Video(
-                    url,
-                    "default",
-                    url,
-                    headers = headers,
+                    videoTitle = "default",
+                    videoUrl = url,
+                    headers = headers
                 ),
             )
         }
@@ -355,10 +360,8 @@ class AnyWeb : AnimeHttpSource(), ConfigurableAnimeSource {
     override fun latestUpdatesRequest(page: Int): Request = throw UnsupportedOperationException("Not Used")
     override fun popularAnimeParse(response: Response): AnimesPage = throw UnsupportedOperationException("Not Used")
     override fun popularAnimeRequest(page: Int): Request = throw UnsupportedOperationException("Not Used")
-    override fun searchAnimeRequest(
-        page: Int,
-        query: String,
-        filters: AnimeFilterList,
-    ): Request = throw UnsupportedOperationException("Not Used")
+    override fun searchAnimeRequest(page: Int, query: String, filters: AnimeFilterList): Request = throw UnsupportedOperationException("Not Used")
     override fun searchAnimeParse(response: Response): AnimesPage = throw UnsupportedOperationException("Not Used")
+    override fun hosterListParse(response: Response): List<Hoster> = throw UnsupportedOperationException("Not Used")
+    override fun seasonListParse(response: Response): List<SAnime> = throw UnsupportedOperationException("Not Used")
 }
