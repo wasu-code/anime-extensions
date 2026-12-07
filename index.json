@@ -2,7 +2,7 @@
   {
     "name": "CloudStream",
     "pkg": "io.github.wasu_code.animeextension.all.cloudstream",
-    "apk": "extension-all.cloudstream-v16.1.apk",
+    "apk": "animeextension-all.cloudstream-v16.1.apk",
     "lang": "all",
     "code": 1,
     "version": "16.1",
@@ -19,7 +19,7 @@
   {
     "name": "NewPipe",
     "pkg": "io.github.wasu_code.animeextension.all.newpipe",
-    "apk": "extension-all.newpipe-v16.1.apk",
+    "apk": "animeextension-all.newpipe-v16.1.apk",
     "lang": "all",
     "code": 1,
     "version": "16.1",
