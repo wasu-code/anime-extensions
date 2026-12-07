@@ -1,7 +1,7 @@
 package keiyoushi.network
 
+import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.network.HttpException
-import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.CacheControl
 import okhttp3.Call
@@ -68,7 +68,7 @@ suspend fun OkHttpClient.get(
 
 /**
  * Executes a GET request asynchronously the way a browser would make it, automatically retrieving the headers from
- * the current [HttpSource] context receiver.
+ * the current [AnimeHttpSource] context receiver.
  *
  * @param url The [HttpUrl] to request.
  * @param fetch How a browser would make the request, see [Fetch].
@@ -76,7 +76,7 @@ suspend fun OkHttpClient.get(
  * @param ensureSuccess If true, throws an exception if the response code is not 2xx.
  * @return The HTTP [Response].
  */
-context(source: HttpSource)
+context(source: AnimeHttpSource)
 suspend fun OkHttpClient.get(
     url: HttpUrl,
     fetch: Fetch,
@@ -86,7 +86,7 @@ suspend fun OkHttpClient.get(
 
 /**
  * Executes a GET request asynchronously using a URL string the way a browser would make it, automatically retrieving
- * the headers from the current [HttpSource] context receiver.
+ * the headers from the current [AnimeHttpSource] context receiver.
  *
  * @param url The URL string to request.
  * @param fetch How a browser would make the request, see [Fetch].
@@ -94,7 +94,7 @@ suspend fun OkHttpClient.get(
  * @param ensureSuccess If true, throws an exception if the response code is not 2xx.
  * @return The HTTP [Response].
  */
-context(source: HttpSource)
+context(source: AnimeHttpSource)
 suspend fun OkHttpClient.get(
     url: String,
     fetch: Fetch,
@@ -149,7 +149,7 @@ suspend fun OkHttpClient.post(
 
 /**
  * Executes a POST request asynchronously the way a browser would make it, automatically retrieving the headers from
- * the current [HttpSource] context receiver.
+ * the current [AnimeHttpSource] context receiver.
  *
  * @param url The [HttpUrl] to request.
  * @param fetch How a browser would make the request, see [Fetch].
@@ -157,7 +157,7 @@ suspend fun OkHttpClient.post(
  * @param ensureSuccess If true, throws an exception if the response code is not 2xx.
  * @return The HTTP [Response].
  */
-context(source: HttpSource)
+context(source: AnimeHttpSource)
 suspend fun OkHttpClient.post(
     url: HttpUrl,
     fetch: Fetch,
@@ -167,7 +167,7 @@ suspend fun OkHttpClient.post(
 
 /**
  * Executes a POST request asynchronously using a URL string the way a browser would make it, automatically
- * retrieving the headers from the current [HttpSource] context receiver.
+ * retrieving the headers from the current [AnimeHttpSource] context receiver.
  *
  * @param url The URL string to request.
  * @param fetch How a browser would make the request, see [Fetch].
@@ -175,7 +175,7 @@ suspend fun OkHttpClient.post(
  * @param ensureSuccess If true, throws an exception if the response code is not 2xx.
  * @return The HTTP [Response].
  */
-context(source: HttpSource)
+context(source: AnimeHttpSource)
 suspend fun OkHttpClient.post(
     url: String,
     fetch: Fetch,
@@ -248,14 +248,14 @@ suspend fun OkHttpClient.put(
 
 /**
  * Executes a PUT request asynchronously using a URL string, automatically retrieving the
- * headers from the current [HttpSource] context receiver.
+ * headers from the current [AnimeHttpSource] context receiver.
  *
  * @param url The URL string to request.
  * @param body The request body payload.
  * @param ensureSuccess If true, throws an exception if the response code is not 2xx.
  * @return The HTTP [Response].
  */
-context(source: HttpSource)
+context(source: AnimeHttpSource)
 suspend fun OkHttpClient.put(
     url: String,
     body: RequestBody,
@@ -264,14 +264,14 @@ suspend fun OkHttpClient.put(
 
 /**
  * Executes a PUT request asynchronously, automatically retrieving the
- * headers from the current [HttpSource] context receiver.
+ * headers from the current [AnimeHttpSource] context receiver.
  *
  * @param url The [HttpUrl] to request.
  * @param body The request body payload.
  * @param ensureSuccess If true, throws an exception if the response code is not 2xx.
  * @return The HTTP [Response].
  */
-context(source: HttpSource)
+context(source: AnimeHttpSource)
 suspend fun OkHttpClient.put(
     url: HttpUrl,
     body: RequestBody,
@@ -320,14 +320,14 @@ suspend fun OkHttpClient.head(
 
 /**
  * Executes a HEAD request asynchronously using a URL string, automatically retrieving the
- * headers from the current [HttpSource] context receiver.
+ * headers from the current [AnimeHttpSource] context receiver.
  *
  * @param url The URL string to request.
  * @param cacheControl The cache control settings for the request.
  * @param ensureSuccess If true, throws an exception if the response code is not 2xx.
  * @return The HTTP [Response].
  */
-context(source: HttpSource)
+context(source: AnimeHttpSource)
 suspend fun OkHttpClient.head(
     url: String,
     cacheControl: CacheControl = DEFAULT_CACHE_CONTROL,
@@ -336,14 +336,14 @@ suspend fun OkHttpClient.head(
 
 /**
  * Executes a HEAD request asynchronously, automatically retrieving the
- * headers from the current [HttpSource] context receiver.
+ * headers from the current [AnimeHttpSource] context receiver.
  *
  * @param url The [HttpUrl] to request.
  * @param cacheControl The cache control settings for the request.
  * @param ensureSuccess If true, throws an exception if the response code is not 2xx.
  * @return The HTTP [Response].
  */
-context(source: HttpSource)
+context(source: AnimeHttpSource)
 suspend fun OkHttpClient.head(
     url: HttpUrl,
     cacheControl: CacheControl = DEFAULT_CACHE_CONTROL,
