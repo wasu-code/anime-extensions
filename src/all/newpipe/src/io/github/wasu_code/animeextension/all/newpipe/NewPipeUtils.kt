@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.animeextension.all.newpipe
+package io.github.wasu_code.animeextension.all.newpipe
 
 import android.net.Uri
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
@@ -22,6 +22,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfo
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Locale
+import kotlin.collections.iterator
 
 fun Description.text(): String = when (this.type) {
     PLAIN_TEXT, MARKDOWN -> this.content

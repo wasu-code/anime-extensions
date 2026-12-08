@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.animeextension.all.newpipe
+package io.github.wasu_code.animeextension.all.newpipe
 
 import android.app.Application
 import android.content.Context

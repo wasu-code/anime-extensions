@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.animeextension.all.newpipe
+package io.github.wasu_code.animeextension.all.newpipe
 
 import android.app.Activity
 import android.content.ComponentName
@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.util.Patterns
 import kotlin.system.exitProcess
 
 class NewPipeUrlHandlerActivity : Activity() {
@@ -30,7 +31,7 @@ class NewPipeShareHandlerActivity : Activity() {
 
         val shareText = intent.getStringExtra(Intent.EXTRA_TEXT) ?: ""
         // Extract first valid URL from shared text
-        val matcher = android.util.Patterns.WEB_URL.matcher(shareText)
+        val matcher = Patterns.WEB_URL.matcher(shareText)
         val match = if (matcher.find()) matcher.group() else null
         val url = Uri.parse(match)
 

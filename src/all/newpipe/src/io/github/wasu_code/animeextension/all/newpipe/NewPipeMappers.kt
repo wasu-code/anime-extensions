@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.animeextension.all.newpipe
+package io.github.wasu_code.animeextension.all.newpipe
 
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import org.schabi.newpipe.extractor.InfoItem

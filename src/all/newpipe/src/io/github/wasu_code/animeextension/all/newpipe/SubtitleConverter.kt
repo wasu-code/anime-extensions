@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.animeextension.all.newpipe
+package io.github.wasu_code.animeextension.all.newpipe
 
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
