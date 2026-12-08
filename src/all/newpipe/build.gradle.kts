@@ -44,7 +44,7 @@ val extractorsLibVersion = "v0.27.1"
 dependencies {
     //noinspection UseTomlInstead
     implementation("com.github.teamnewpipe:NewPipeExtractor:$extractorsLibVersion")
-    compileOnly(libs.preference.ktx)
+    implementation(project(":lib:anikku-api"))
 }
 
 android {

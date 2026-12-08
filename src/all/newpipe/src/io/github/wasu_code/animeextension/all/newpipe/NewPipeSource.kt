@@ -22,6 +22,7 @@ import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import io.github.wasu_code.animeextension.BuildConfig
+import io.github.wasu_code.animesource.online.AnikkuHttpSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -53,7 +54,7 @@ import java.net.URL
 
 const val SUBTITLES_CACHE_DIR = "npsubs"
 
-class NewPipeSource(val service: StreamingService) : AnimeHttpSource(), ConfigurableAnimeSource {
+class NewPipeSource(val service: StreamingService) : AnimeHttpSource(), AnikkuHttpSource, ConfigurableAnimeSource {
 
     override val name: String = service.serviceInfo.name
     override val baseUrl: String = service.baseUrl
@@ -212,15 +213,15 @@ class NewPipeSource(val service: StreamingService) : AnimeHttpSource(), Configur
         }
     }
 
-//    @OptIn(AnikkuOnly::class)
-//    override suspend fun fetchRelatedAnimeList(anime: SAnime): List<SAnime> {
-//        val url = baseUrl + anime.url
-//
-//        if (service.getLinkTypeByUrl(url) == STREAM) {
-//            val info = StreamInfo.getInfo(url)
-//            return info.relatedItems.map { it.toSAnime().log {it.title} }
-//        } else throw UnsupportedOperationException("Unsupported LinkType")
-//    }
+    @OptIn(AnikkuOnly::class)
+    override suspend fun fetchRelatedAnimeList(anime: SAnime): List<SAnime> {
+        val url = baseUrl + anime.url
+
+        if (service.getLinkTypeByUrl(url) == STREAM) {
+            val info = StreamInfo.getInfo(url)
+            return info.relatedItems.map { it.toSAnime() }
+        } else throw UnsupportedOperationException("Unsupported LinkType")
+    }
 
     override suspend fun getEpisodeList(anime: SAnime): List<SEpisode> {
         val url = baseUrl + anime.url
