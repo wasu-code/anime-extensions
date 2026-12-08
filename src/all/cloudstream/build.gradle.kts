@@ -35,9 +35,6 @@ dependencies {
         exclude(group = "androidx.annotation", module = "annotation")
     }
 
-    //noinspection UseTomlInstead
-    compileOnly("androidx.preference:preference-ktx:1.2.1")
-
     // ============================= CloudStream library dependencies =============================
     // https://github.com/recloudstream/cloudstream/blob/master/library/build.gradle.kts#L35-L43
 

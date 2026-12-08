@@ -72,7 +72,7 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
         }
         val hostAppName = hostContext.applicationInfo.loadLabel(hostContext.packageManager)
         if (!hasMethod) {
-            newPreference(screen.context) {
+            Preference(screen.context).apply {
                 summary = """
                     Your host app ($hostAppName) uses an outdated version of the GSON library (older than v2.11.0).
                     Some extensions may not work properly (and throw NoSuchMethodError for setStrictness).
@@ -90,7 +90,7 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
             setDefaultValue("")
         }.also(screen::addPreference)
 
-        val addWellKnown = newPreference(screen.context) {
+        val addWellKnown = Preference(screen.context).apply {
             key = "BTN_ADD_ALL"
             title = "Add all well known repos"
             summary = "Add all well known plugin repositories."
@@ -120,7 +120,7 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
             key = "FILTER_LANGUAGE"
             title = "Language"
             summary = "Loading..."
-            setEnabled(false)
+            isEnabled = false
             setDefaultValue(emptySet<String>())
         }.also(filtersCat::addPreference)
 
@@ -153,7 +153,7 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
             summary = "Install or uninstall plugins"
         }.also(screen::addPreference)
 
-        newPreference(screen.context) {
+        Preference(screen.context).apply {
             title = "Purge all plugin files"
             summary = "${PluginManager.getPluginCount()} plugin(s) installed, ${APIHolder.allProviders.size} provider(s) loaded"
             setIcon(android.R.drawable.ic_menu_delete)
@@ -164,11 +164,11 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
                     .setIcon(android.R.drawable.ic_dialog_alert)
                     .setPositiveButton("Purge") { _, _ ->
                         scope.launch {
-                            setEnabled(false)
+                            isEnabled = false
                             val success = PluginManager.deleteAllPluginFiles()
                             withContext(Dispatchers.Main) {
                                 Toast.makeText(screen.context, "All plugin files deleted? $success", Toast.LENGTH_SHORT).show()
-                                setEnabled(true)
+                                isEnabled = true
                                 preferences.edit().putStringSet("EXTENSIONS", emptySet()).commit()
                                 reloadPluginList(screen, fm, scope, langFilter, filters)
                             }
@@ -304,12 +304,12 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
         // Every new reload invalidates previous async requests
         val generation = requestGeneration.incrementAndGet()
 
-        val toRemove = (0 until screen.getPreferenceCount())
+        val toRemove = (0 until screen.preferenceCount)
             .mapNotNull { screen.getPreference(it) }
             .filter { it.key?.startsWith("plugin_") == true }
         toRemove.forEach { screen.removePreference(it) }
 
-        val loadingPref = newPreference(screen.context) {
+        val loadingPref = Preference(screen.context).apply {
             key = "plugin_loading"
             summary = "Loading plugins..."
             setIcon(android.R.drawable.button_onoff_indicator_off)
@@ -329,7 +329,7 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
                     val prevValues = values ?: emptySet<String>()
                     entries = availableLangs.toTypedArray()
                     entryValues = availableLangs.toTypedArray()
-                    setEnabled(availableLangs.isNotEmpty())
+                    isEnabled = availableLangs.isNotEmpty()
 
                     // Prune any selected values that are no longer valid entry values
                     val validValues = prevValues.intersect(availableLangs.toSet())
@@ -360,7 +360,7 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
 
     private fun createPluginItem(context: Context, pluginState: PluginState, scope: CoroutineScope): Preference {
         val plugin = pluginState.plugin
-        return newPreference(context) {
+        return Preference(context).apply {
             title = "${plugin.name} (${plugin.language?.uppercase() ?: "ALL"})"
             summary = """
                 ${plugin.description}
@@ -372,7 +372,7 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
 
             val installed = pluginState.installed
             setDefaultValue(installed)
-            setEnabled(installed || plugin.status > 0)
+            isEnabled = installed || plugin.status > 0
             setIcon(
                 when {
                     // update pending
@@ -396,7 +396,7 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
                     .setTitle("Manage Plugin")
                     .setIcon(android.R.drawable.ic_dialog_dialer)
                     .setItems(items) { _, which ->
-                        setEnabled(false)
+                        isEnabled = false
                         scope.launch(Dispatchers.Main) {
                             val success = try {
                                 withContext(Dispatchers.IO) {
@@ -427,7 +427,7 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
                                 setIcon(android.R.drawable.ic_popup_disk_full)
                             }
 
-                            setEnabled(true)
+                            isEnabled = true
                             reloadPlugins()
                         }
                     }
@@ -456,66 +456,6 @@ class CloudStreamSettings : AnimeSource, ConfigurableAnimeSource {
     override suspend fun getSeasonList(anime: SAnime): List<SAnime> = throw UnsupportedOperationException("Not Used")
     override suspend fun getHosterList(episode: SEpisode): List<Hoster> =  throw UnsupportedOperationException("Not Used")
     override suspend fun getVideoList(hoster: Hoster): List<Video> = throw UnsupportedOperationException("Not Used")
-}
-
-//  === Preference Helpers ====================================================
-
-private fun newPreference(context: Context, block: Preference.() -> Unit): Preference =
-    Preference::class.java
-        .getConstructor(Context::class.java)
-        .newInstance(context)
-        .apply(block)
-
-//  Those are basically stubs, since they should be shadowed by actual members
-
-private fun PreferenceScreen.getPreference(index: Int): Preference? = try {
-    PreferenceScreen::class.java
-        .getMethod("getPreference", Int::class.javaPrimitiveType)
-        .invoke(this, index) as? Preference
-} catch (_: Exception) {
-    null
-}
-
-private fun PreferenceScreen.getPreferenceCount(): Int = try {
-    PreferenceScreen::class.java
-        .getMethod("getPreferenceCount")
-        .invoke(this) as Int
-} catch (_: Exception) {
-    0
-}
-
-private fun PreferenceScreen.removePreference(pref: Preference) {
-    try {
-        PreferenceScreen::class.java
-            .getMethod("removePreference", Preference::class.java)
-            .invoke(this, pref)
-    } catch (_: Exception) {
-    }
-}
-
-fun Preference.setIcon(resId: Int): Preference {
-    try {
-        val contextField = this.javaClass.getDeclaredField("mContext")
-        contextField.isAccessible = true
-        val context = contextField.get(this)
-
-        val drawable = context.javaClass
-            .getMethod("getDrawable", Int::class.javaPrimitiveType)
-            .invoke(context, resId)
-
-        val drawableClass = Class.forName("android.graphics.drawable.Drawable")
-
-        this.javaClass
-            .getMethod("setIcon", drawableClass)
-            .invoke(this, drawable)
-
-        this.javaClass
-            .getMethod("setIconSpaceReserved", Boolean::class.javaPrimitiveType)
-            .invoke(this, true)
-    } catch (e: Exception) {
-        e.printStackTrace()
-    }
-    return this
 }
 
 //  === FilterManager =========================================================
