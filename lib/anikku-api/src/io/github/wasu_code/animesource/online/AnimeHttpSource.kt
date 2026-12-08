@@ -6,7 +6,7 @@ import eu.kanade.tachiyomi.animesource.model.SAnime
 import okhttp3.Request
 import okhttp3.Response
 
-interface AnikkuHttpSource : AnikkuCatalogueSource {
+interface AnikkuHttpSource {
     /**
      * Whether parsing related animes in anime page or extension provide custom related animes request.
      *
@@ -14,7 +14,7 @@ interface AnikkuHttpSource : AnikkuCatalogueSource {
      * @since anikku/extensions-lib 15
      */
     @AnikkuOnly
-    override val supportsRelatedAnimes: Boolean get() = true
+    val supportsRelatedAnimes: Boolean get() = true
 
     /**
      * Fetch related animes for a anime from source/site.
@@ -26,7 +26,7 @@ interface AnikkuHttpSource : AnikkuCatalogueSource {
      * @throws UnsupportedOperationException if a source doesn't support related animes.
      */
     @AnikkuOnly
-    override suspend fun fetchRelatedAnimeList(anime: SAnime): List<SAnime> = throw Exception("Stub!")
+    suspend fun fetchRelatedAnimeList(anime: SAnime): List<SAnime> = throw Exception("Stub!")
 
     /**
      * Returns the request for get related anime list. Override only if it's needed to override

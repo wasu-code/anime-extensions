@@ -3,7 +3,7 @@ package io.github.wasu_code.animesource
 import AnikkuOnly
 import eu.kanade.tachiyomi.animesource.model.SAnime
 
-interface AnikkuCatalogueSource : AnikkuSource {
+interface AnikkuCatalogueSource {
     /**
      * Whether parsing related animes in anime page or extension provide custom related animes request.
      * @default false
@@ -38,7 +38,7 @@ interface AnikkuCatalogueSource : AnikkuSource {
      * @throws UnsupportedOperationException if a source doesn't support related animes.
      */
     @AnikkuOnly
-    override suspend fun getRelatedAnimeList(
+    suspend fun getRelatedAnimeList(
         anime: SAnime,
         exceptionHandler: (Throwable) -> Unit,
         pushResults: suspend (relatedAnime: Pair<String, List<SAnime>>, completed: Boolean) -> Unit,
