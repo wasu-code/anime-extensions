@@ -22,7 +22,7 @@ import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import io.github.wasu_code.animeextension.BuildConfig
-import io.github.wasu_code.animesource.online.AnikkuHttpSource
+import io.github.wasu_code.animesource.AnikkuSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -54,7 +54,7 @@ import java.net.URL
 
 const val SUBTITLES_CACHE_DIR = "npsubs"
 
-class NewPipeSource(val service: StreamingService) : AnimeHttpSource(), AnikkuHttpSource, ConfigurableAnimeSource {
+class NewPipeSource(val service: StreamingService) : AnimeHttpSource(), AnikkuSource, ConfigurableAnimeSource {
 
     override val name: String = service.serviceInfo.name
     override val baseUrl: String = service.baseUrl
