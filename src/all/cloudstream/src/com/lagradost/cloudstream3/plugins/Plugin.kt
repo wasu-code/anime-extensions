@@ -8,6 +8,12 @@ import android.util.Log
 import kotlin.Throws
 
 abstract class Plugin : BasePlugin() {
+
+    companion object {
+        @JvmField
+        val `$stable` = 0
+    }
+
     /**
      * Called when your Plugin is loaded
      * @param context Context
