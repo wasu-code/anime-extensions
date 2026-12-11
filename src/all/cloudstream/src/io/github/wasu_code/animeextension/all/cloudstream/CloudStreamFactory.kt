@@ -14,8 +14,20 @@ class CloudStreamFactory : AnimeSourceFactory {
     override fun createSources(): List<AnimeSource> {
         val apis = PluginLoader.loadAllPlugins(context)
         Log.d("CloudStream", "Loaded ${apis.size} sources")
+        /**
+         * Filters out duplicate APIs (identified by name and language) to prevent
+         * crashes when opening settings, where multiple APIs with the same ID
+         * may otherwise cause conflicts.
+         */
+        val distinctExtensions = apis.distinctBy { it.name + it.lang }
+        if (apis.size != distinctExtensions.size) {
+            Log.w(
+                "CloudStream",
+                "Found duplicate APIs: ${apis.size - distinctExtensions.size} duplicates filtered out"
+            )
+        }
         return (
-            apis.map { api ->
+            distinctExtensions.map { api ->
                 ConfigurableMainApiAdapter(api)
             } + CloudStreamSettings()
             ) as List<AnimeSource>

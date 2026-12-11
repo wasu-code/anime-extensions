@@ -1,90 +1,115 @@
 package io.github.wasu_code.animeextension.all.cloudstream
 
+import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.widget.Toast
 import androidx.core.net.toUri
+import androidx.preference.CheckBoxPreference
+import androidx.preference.EditTextPreference
 import androidx.preference.Preference
+import androidx.preference.PreferenceCategory
 import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.TvType
+import kuchihige.utils.launchIO
+import kuchihige.utils.runOnMain
 import kuchihige.extensionfactory.ExtensionListAdapter
 import kuchihige.extensionfactory.ExtensionListFilters
-import kuchihige.extensionfactory.ExtensionState
 import kuchihige.extensionfactory.FactorySettingsScreen
 import kuchihige.extensionfactory.FactorySettingsSource
+import kuchihige.extensionfactory.ExtensionState
 import kuchihige.extensionfactory.FilterKey
 import kuchihige.extensionfactory.LoadedRepo
-import kuchihige.extensionfactory.parseRepos
+import kuchihige.extensionfactory.ORPHANED_REPO_URL
 import kuchihige.extensionfactory.runExtensionAction
 import kuchihige.extensionfactory.setExtensionState
 import kuchihige.extensionfactory.setManageDialog
 import kuchihige.extensionfactory.tryParseRepoName
-import kuchihige.utils.launchIO
-import kuchihige.utils.runOnMain
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 object PluginCache {
     private val PLUGIN_MAP = mutableMapOf<String, List<SitePlugin>>()
 
     fun get(repoUrl: String): List<SitePlugin>? = PLUGIN_MAP[repoUrl]
-    fun put(repoUrl: String, plugins: List<SitePlugin>) {
-        PLUGIN_MAP[repoUrl] = plugins
-    }
+    fun put(repoUrl: String, plugins: List<SitePlugin>) { PLUGIN_MAP[repoUrl] = plugins }
 }
 
+/** CloudStream-only filters, on top of the shared ones (repos, languages). */
+private object CloudStreamFilters {
+    val TvTypes = FilterKey<Set<String>>(emptySet())
+    val Statuses = FilterKey<Set<String>>(emptySet())
+    val InstalledOnly = FilterKey(false)
+}
+
+/** Plugin status codes as reported by repos: index = code. */
+private val STATUS_LABELS = arrayOf("Down", "Ok", "Slow", "Beta")
+
 class CloudStreamSettings : FactorySettingsSource<PluginState>() {
-    override val id: Long = ID
+    override val id: Long = 133745
 
     // `!` character to pin it to the top of the list
     override val name: String = "! CloudStream Settings"
 
-    private val hostContext by lazy { Injekt.get<Application>() }
-    private val repoMutexMap = mutableMapOf<String, Mutex>()
+    private val hostContext = Injekt.get<Application>()
+    private val preferences: SharedPreferences by lazy {
+        hostContext.getSharedPreferences("source_$id", 0x0000)
+    }
+
+    private lateinit var ui: FactorySettingsScreen
 
     override val adapter: ExtensionListAdapter<PluginState> = object : ExtensionListAdapter<PluginState> {
+        /** Installed plugins as of the last repo load, so [orphaned] doesn't need to hit the disk. */
+        @Volatile private var installedSnapshot: List<SitePlugin> = emptyList()
+
         override suspend fun load(repoUrl: String): LoadedRepo<PluginState> {
-            val remotePlugins = getPluginsForRepo(repoUrl)
-            val installedPlugins = PluginManager.getInstalledPlugins()
-            val installedByUrl = installedPlugins.associateBy { it.url }
-            val remoteUrls = remotePlugins.mapTo(mutableSetOf()) { it.url }
+            val repoPlugins = PluginCache.get(repoUrl)
+                ?: RepositoryManager.getRepoPlugins(repoUrl).also { PluginCache.put(repoUrl, it) }
+            val installedByUrl = PluginManager.getInstalledPlugins()
+                .also { installedSnapshot = it }
+                .associateBy { it.url }
 
-            val pluginStates = remotePlugins.map { remote ->
-                val installed = installedByUrl[remote.url]
-                PluginState(
-                    plugin = installed ?: remote,
-                    installed = installed != null,
-                    updateAvailable = installed != null && installed.version < remote.version,
-                )
-            }
-
-            val orphanedStates = installedPlugins
-                .filter { it.repositoryUrl == repoUrl && it.url !in remoteUrls }
-                .map {
+            return LoadedRepo(
+                repoPlugins.map { plugin ->
+                    val local = installedByUrl[plugin.url]
                     PluginState(
-                        plugin = it,
-                        installed = true,
-                        orphaned = true,
+                        plugin = local ?: plugin,
+                        installed = local != null,
+                        updateAvailable = local != null && local.version < plugin.version,
+                        orphaned = false,
                     )
-                }
-
-            return LoadedRepo(pluginStates + orphanedStates)
+                },
+            )
         }
 
         override fun nameOf(ext: PluginState) = ext.plugin.name
-        override fun langOf(ext: PluginState) = ext.plugin.language.orEmpty().ifBlank { "all" }
+
+        // Plugins without a language must always be listed. The shared language check passes for
+        // any language that is currently selected, so report one of those.
+        override fun langOf(ext: PluginState) =
+            ext.plugin.language?.takeIf { it.isNotBlank() } ?: ui.filters.languages.firstOrNull().orEmpty()
+
         override fun hasUpdate(ext: PluginState) = ext.updateAvailable == true
         override fun isInstalled(ext: PluginState) = ext.installed
 
         override fun accepts(ext: PluginState, filters: ExtensionListFilters): Boolean {
             val plugin = ext.plugin
-            return (!filters[InstalledOnly] || ext.installed) &&
-                (plugin.tvTypes.isNullOrEmpty() || plugin.tvTypes.any { it in filters[TvTypes] }) &&
-                (plugin.status.toString() in filters[Statuses])
+            return (!filters[CloudStreamFilters.InstalledOnly] || ext.installed) &&
+                    (plugin.tvTypes.isNullOrEmpty() || plugin.tvTypes.any { it in filters[CloudStreamFilters.TvTypes] }) &&
+                    plugin.status.toString() in filters[CloudStreamFilters.Statuses]
+        }
+
+        /** Installed plugins that none of the enabled repos lists. */
+        override fun orphaned(): List<PluginState> {
+            val listed = ui.filters.repos.flatMap { PluginCache.get(it).orEmpty() }.map { it.url }.toSet()
+            return installedSnapshot
+                .filter { it.url !in listed }
+                .sortedBy { it.name }
+                .map { PluginState(plugin = it, installed = true, updateAvailable = null, orphaned = true) }
+                .filter { accepts(it, ui.filters) }
         }
 
         override fun createPreference(
@@ -92,21 +117,53 @@ class CloudStreamSettings : FactorySettingsSource<PluginState>() {
             ext: PluginState,
             repoUrl: String,
             filters: ExtensionListFilters,
-        ): Preference = createPluginPreference(context, ext, repoUrl)
+        ): Preference = Preference(context).apply {
+            val plugin = ext.plugin
+            title = "${plugin.name} (${plugin.language?.uppercase() ?: "ALL"})"
+            summary = """
+                ${plugin.description}
+                ${plugin.tvTypes?.joinToString(" // ")}
+                version: ${plugin.version}
+                status: ${STATUS_LABELS[plugin.status]}
+                ${if (ext.orphaned != false) "from: ${tryParseRepoName(plugin.repositoryUrl.orEmpty())}" else ""}
+            """.trimIndent()
+            isEnabled = ext.installed || plugin.status > 0
+            setExtensionState(
+                when {
+                    repoUrl == ORPHANED_REPO_URL -> ExtensionState.Orphaned
+                    ext.updateAvailable == true -> ExtensionState.UpdatePending
+                    ext.installed -> ExtensionState.Installed
+                    else -> ExtensionState.Available
+                },
+            )
+
+            setManageDialog(
+                onInstall = {
+                    runExtensionAction(
+                        action = {
+                            val file = PluginManager.downloadPluginToFile(plugin)
+                            file != null && PluginLoader.loadPlugin(hostContext, file)
+                        },
+                        successState = ExtensionState.Installed,
+                        onSuccess = { reloadPlugins() },
+                    )
+                },
+                onUninstall = {
+                    runExtensionAction(
+                        action = { PluginManager.deletePluginFile(plugin.url) },
+                        successState = ExtensionState.Removed,
+                        onSuccess = { reloadPlugins() },
+                    )
+                },
+            )
+        }
     }
 
     override fun buildScreen(ui: FactorySettingsScreen) {
-        migratePreferences()
+        this.ui = ui
 
-        val hasMethod = try {
-            Class.forName("com.google.gson.stream.JsonReader")
-                .methods
-                .any { it.name == "setStrictness" }
-        } catch (_: ClassNotFoundException) {
-            false
-        }
-        val hostAppName = hostContext.applicationInfo.loadLabel(hostContext.packageManager)
-        if (!hasMethod) {
+        if (!hostSupportsGsonStrictness()) {
+            val hostAppName = hostContext.applicationInfo.loadLabel(hostContext.packageManager)
             ui.addInfo(
                 summary = """
                     Your host app ($hostAppName) uses an outdated version of the GSON library (older than v2.11.0).
@@ -117,170 +174,105 @@ class CloudStreamSettings : FactorySettingsSource<PluginState>() {
         }
 
         val reposPref = ui.addReposField(
-            summary = "Add URLs of repositories providing CloudStream plugins",
-            dialogMessage = "One URL per line. Repository URL usually ends with /repo.json",
+            title = "Plugin repositories",
+            dialogTitle = "List of plugin repositories",
+            summary = "Add URLs of plugin repositories",
+            dialogMessage = "Paste here the repository URLs you want to add (one per line)\nRepository URL usually ends with /repo.json",
         )
+        addWellKnownReposButton(reposPref)
 
-        ui.addInfo(
-            summary = "Add all well-known plugin repositories",
-            iconRes = android.R.drawable.ic_menu_add,
-            onClick = {
-                launchIO {
-                    val userRepos = parseRepos(reposPref.text.orEmpty())
-                    val allRepos = (userRepos + RepositoryManager.getWellKnownRepos()).toSet()
-                    val joined = allRepos.joinToString("\n")
-
-                    runOnMain {
-                        reposPref.text = joined
-                        reposPref.callChangeListener(joined)
-                        Toast.makeText(
-                            it,
-                            "Don't forget to select newly added repos in filters!",
-                            Toast.LENGTH_LONG,
-                        ).show()
-                    }
-                }
-            },
-        )
-
-        ui.addFilterCategory("Limit the amount of plugins on the list")
+        val filters = ui.addFilterCategory("Set filters to limit plugins shown")
         ui.addEnabledRepos("Enable/disable repositories to display plugins from")
         ui.addLanguageFilter()
 
         val tvTypes = TvType.values().map { it.name }
         ui.addMultiSelectFilter(
-            key = TvTypes,
+            key = CloudStreamFilters.TvTypes,
             prefKey = "FILTER_TVTYPE",
-            title = "Filter by type",
-            summary = "Only show plugins with selected types",
+            title = "Type",
+            summary = "Show only plugins of selected types",
             options = tvTypes.map { it to it },
             default = tvTypes.toSet(),
         )
 
-        val statuses = arrayOf("Down", "Ok", "Slow", "Beta")
+        val statuses = STATUS_LABELS.mapIndexed { code, label -> code.toString() to label }
         ui.addMultiSelectFilter(
-            key = Statuses,
+            key = CloudStreamFilters.Statuses,
             prefKey = "FILTER_STATUS",
-            title = "Filter by status",
-            summary = "Only show plugins with selected statuses",
-            options = statuses.mapIndexed { index, label -> index.toString() to label },
-            default = statuses.indices.map(Int::toString).toSet(),
+            title = "Status",
+            summary = "Show only plugins with selected status",
+            options = statuses,
+            default = statuses.map { it.first }.toSet(),
         )
 
         ui.addCheckBoxFilter(
-            key = InstalledOnly,
+            key = CloudStreamFilters.InstalledOnly,
             prefKey = "FILTER_INSTALLED_ONLY",
             title = "Only installed",
-            summary = "Only show installed plugins",
+            summary = "Hide plugins that are not installed",
+            into = filters,
         )
 
         ui.addSearch()
 
-        lateinit var purgePref: Preference
-        purgePref = ui.addInfo(
-            summary = "${PluginManager.getPluginCount()} plugin(s) installed, ${APIHolder.allProviders.size} provider(s) loaded",
-            iconRes = android.R.drawable.ic_menu_delete,
-            onClick = { context ->
-                AlertDialog.Builder(context)
+        addManagePluginsSection()
+    }
+
+    private fun addWellKnownReposButton(reposPref: EditTextPreference) {
+        Preference(ui.context).apply {
+            key = "BTN_ADD_ALL"
+            title = "Add all well known repos"
+            summary = "Add all well known plugin repositories."
+            setIcon(android.R.drawable.ic_menu_add)
+            setOnPreferenceClickListener {
+                launchIO {
+                    val allRepos = ui.filters.allRepos + RepositoryManager.getWellKnownRepos()
+                    val joined = allRepos.joinToString("\n")
+
+                    runOnMain {
+                        // Going through the change listener keeps the filters and repo entries in sync
+                        if (reposPref.callChangeListener(joined)) reposPref.text = joined
+                        Toast.makeText(ui.context, "Don't forget to select newly added repos in filters!", Toast.LENGTH_LONG).show()
+                    }
+                }
+                true
+            }
+        }.also(ui.screen::addPreference)
+    }
+
+    @SuppressLint("ApplySharedPref")
+    private fun addManagePluginsSection() {
+        PreferenceCategory(ui.context).apply {
+            title = "Manage plugins"
+            summary = "Install or uninstall plugins"
+        }.also(ui.screen::addPreference)
+
+        Preference(ui.context).apply {
+            title = "Purge all plugin files"
+            summary = "${PluginManager.getPluginCount()} plugin(s) installed, ${APIHolder.allProviders.size} provider(s) loaded"
+            setIcon(android.R.drawable.ic_menu_delete)
+            setOnPreferenceClickListener {
+                AlertDialog.Builder(ui.context)
                     .setTitle("Purge plugins?")
                     .setMessage("This will remove all installed CloudStream plugins")
                     .setIcon(android.R.drawable.ic_dialog_alert)
                     .setPositiveButton("Purge") { _, _ ->
+                        isEnabled = false
                         launchIO {
                             val success = PluginManager.deleteAllPluginFiles()
                             runOnMain {
-                                Toast.makeText(
-                                    context,
-                                    "All plugin files deleted? $success",
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                                purgePref.summary =
-                                    "${PluginManager.getPluginCount()} plugin(s) installed, ${APIHolder.allProviders.size} provider(s) loaded"
+                                Toast.makeText(ui.context, "All plugin files deleted? $success", Toast.LENGTH_SHORT).show()
+                                isEnabled = true
+                                preferences.edit().putStringSet("EXTENSIONS", emptySet()).commit()
                                 ui.refresh()
                             }
                         }
                     }
                     .setNegativeButton("Cancel", null)
                     .show()
-            },
-        )
-    }
-
-    private fun createPluginPreference(
-        context: Context,
-        pluginState: PluginState,
-        repoUrl: String,
-    ): Preference {
-        val plugin = pluginState.plugin
-        val sourceRepo = repoUrl.ifBlank { plugin.repositoryUrl.orEmpty() }
-        return Preference(context).apply {
-            title = "${plugin.name} (${plugin.language?.uppercase() ?: "ALL"})"
-            summary = """
-                ${plugin.description}
-                ${plugin.tvTypes?.joinToString(" // ")}
-                from: ${tryParseRepoName(sourceRepo)}
-                version: ${plugin.version}
-                status: ${arrayOf("Down", "Ok", "Slow", "Beta")[plugin.status]}
-            """.trimIndent()
-
-            setExtensionState(
-                when {
-                    pluginState.orphaned == true -> ExtensionState.Orphaned
-                    pluginState.updateAvailable == true -> ExtensionState.UpdatePending
-                    pluginState.installed -> ExtensionState.Installed
-                    else -> ExtensionState.Available
-                },
-            )
-            isEnabled = pluginState.installed || plugin.status > 0
-
-            setManageDialog(
-                onInstall = {
-                    runExtensionAction(
-                        action = {
-                            val file = PluginManager.downloadPluginToFile(plugin)
-                            file != null && PluginLoader.loadPlugin(hostContext, file)
-                        },
-                        successState = ExtensionState.Installed,
-                        onSuccess = ::reloadPlugins,
-                    )
-                },
-                onUninstall = {
-                    runExtensionAction(
-                        action = { PluginManager.deletePluginFile(plugin.url) },
-                        successState = ExtensionState.Removed,
-                        onSuccess = ::reloadPlugins,
-                    )
-                },
-            )
-        }
-    }
-
-    private suspend fun getPluginsForRepo(repoUrl: String): List<SitePlugin> {
-        PluginCache.get(repoUrl)?.let { return it }
-
-        val mutex = repoMutexMap.getOrPut(repoUrl) { Mutex() }
-        return mutex.withLock {
-            PluginCache.get(repoUrl)?.let { return it }
-            RepositoryManager.getRepoPlugins(repoUrl).also { PluginCache.put(repoUrl, it) }
-        }
-    }
-
-    private fun migratePreferences() {
-        val preferences = hostContext.getSharedPreferences("source_$id", 0x0000)
-        val edits = preferences.edit()
-
-        if (!preferences.contains("ENABLED_REPOS")) {
-            preferences.getStringSet("FILTER_REPO", null)?.let {
-                edits.putStringSet("ENABLED_REPOS", it)
+                true
             }
-        }
-        if (!preferences.contains("LANG_FILTER")) {
-            preferences.getStringSet("FILTER_LANGUAGE", null)?.let {
-                edits.putStringSet("LANG_FILTER", it)
-            }
-        }
-
-        edits.apply()
+        }.also(ui.screen::addPreference)
     }
 
     /**
@@ -296,11 +288,12 @@ class CloudStreamSettings : FactorySettingsSource<PluginState>() {
         }
     }
 
-    companion object {
-        const val ID = 133745L
-
-        private val TvTypes = FilterKey<Set<String>>(emptySet())
-        private val Statuses = FilterKey<Set<String>>(emptySet())
-        private val InstalledOnly = FilterKey(false)
+    /** Check host app compatibility with this extension */
+    private fun hostSupportsGsonStrictness(): Boolean = try {
+        Class.forName("com.google.gson.stream.JsonReader")
+            .methods
+            .any { it.name == "setStrictness" } // available only in Gson v2.11+
+    } catch (_: ClassNotFoundException) {
+        false
     }
 }

@@ -36,32 +36,16 @@ object RepositoryManager {
 
     private val JSON = Json { ignoreUnknownKeys = true }
 
-    suspend fun parseRepository(url: String): Repository? = withContext(Dispatchers.IO) {
-        return@withContext try {
-            val response = URL(url).readText()
-            JSON.decodeFromString<Repository>(response)
-        } catch (_: Exception) {
-            null
-        }
+    suspend fun parseRepository(url: String): Repository = withContext(Dispatchers.IO) {
+        JSON.decodeFromString<Repository>(URL(url).readText())
     }
 
     suspend fun parsePlugins(url: String): List<SitePlugin> = withContext(Dispatchers.IO) {
-        return@withContext try {
-            val response = URL(url).readText()
-            JSON.decodeFromString<List<SitePlugin>>(response)
-        } catch (_: Exception) {
-            emptyList()
-        }
+        JSON.decodeFromString<List<SitePlugin>>(URL(url).readText())
     }
 
-    suspend fun getRepoPlugins(repoUrl: String): List<SitePlugin> {
-        val repo = parseRepository(repoUrl) ?: return emptyList()
-        return repo.pluginLists.flatMap { parsePlugins(it) }
-    }
-
-    suspend fun getAllPlugins(repos: Set<String>): List<SitePlugin> {
-        return repos.flatMap { getRepoPlugins(it) }.distinctBy { it.url }
-    }
+    suspend fun getRepoPlugins(repoUrl: String): List<SitePlugin> =
+        parseRepository(repoUrl).pluginLists.flatMap { parsePlugins(it) }
 
     suspend fun getWellKnownRepos(): List<String> = withContext(Dispatchers.IO) {
         val jsonUrl = "https://raw.githubusercontent.com/recloudstream/cs-repos/refs/heads/master/repos-db.json"
