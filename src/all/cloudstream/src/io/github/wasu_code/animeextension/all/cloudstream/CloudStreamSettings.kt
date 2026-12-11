@@ -2,12 +2,9 @@ package io.github.wasu_code.animeextension.all.cloudstream
 
 import android.annotation.SuppressLint
 import android.app.AlertDialog
-import android.app.Application
 import android.content.Context
-import android.content.Intent
 import android.content.SharedPreferences
 import android.widget.Toast
-import androidx.core.net.toUri
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
@@ -27,8 +24,7 @@ import kuchihige.extensionfactory.runExtensionAction
 import kuchihige.extensionfactory.setExtensionState
 import kuchihige.extensionfactory.setManageDialog
 import kuchihige.extensionfactory.tryParseRepoName
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
+import keiyoushi.utils.applicationContext as hostContext
 
 object PluginCache {
     private val PLUGIN_MAP = mutableMapOf<String, List<SitePlugin>>()
@@ -53,7 +49,6 @@ class CloudStreamSettings : FactorySettingsSource<PluginState>() {
     // `!` character to pin it to the top of the list
     override val name: String = "! CloudStream Settings"
 
-    private val hostContext = Injekt.get<Application>()
     private val preferences: SharedPreferences by lazy {
         hostContext.getSharedPreferences("source_$id", 0x0000)
     }
@@ -137,17 +132,17 @@ class CloudStreamSettings : FactorySettingsSource<PluginState>() {
                     runExtensionAction(
                         action = {
                             val file = PluginManager.downloadPluginToFile(plugin)
-                            file != null && PluginLoader.loadPlugin(hostContext, file)
+                            PluginLoader.loadPlugin(hostContext, file)
                         },
                         successState = ExtensionState.Installed,
-                        onSuccess = { reloadPlugins() },
+                        onSuccess = { reloadHostExtensions() },
                     )
                 },
                 onUninstall = {
                     runExtensionAction(
                         action = { PluginManager.deletePluginFile(plugin.url) },
                         successState = ExtensionState.Removed,
-                        onSuccess = { reloadPlugins() },
+                        onSuccess = { reloadHostExtensions() },
                     )
                 },
             )
@@ -268,19 +263,6 @@ class CloudStreamSettings : FactorySettingsSource<PluginState>() {
                 true
             }
         }.also(ui.screen::addPreference)
-    }
-
-    /**
-     * Reload plugins from disk so they appear in the host app.
-     */
-    fun reloadPlugins() {
-        val applicationId = hostContext.packageName // theoretically should be BuildConfig.APPLICATION_ID of host app
-        val extensionPackageName = this::class.java.`package`?.name
-        Intent("$applicationId.ACTION_EXTENSION_REPLACED").apply {
-            data = "package:$extensionPackageName".toUri()
-            `package` = hostContext.packageName
-            hostContext.sendBroadcast(this)
-        }
     }
 
     /** Check host app compatibility with this extension */
