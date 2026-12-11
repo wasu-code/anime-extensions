@@ -26,30 +26,26 @@ object PluginManager {
     private val CONTEXT = Injekt.get<Application>()
     private val EXTENSIONS_DIR = File(CONTEXT.filesDir, "cloudstream")
 
-    suspend fun downloadPluginToFile(plugin: SitePlugin): File? =
+    suspend fun downloadPluginToFile(plugin: SitePlugin): File =
         withContext(Dispatchers.IO) {
             val pluginUrl = plugin.url
             val file = File(EXTENSIONS_DIR, "${pluginUrl.hashCode()}.cs3")
-            try {
-                file.parentFile?.mkdirs()
-                if (file.exists()) file.delete()
-                file.createNewFile()
+            file.parentFile?.mkdirs()
+            if (file.exists()) file.delete()
+            file.createNewFile()
 
-                val connection = URL(pluginUrl).openConnection() as HttpURLConnection
-                connection.inputStream.use { input ->
-                    file.outputStream().use { output ->
-                        write(input, output)
-                    }
+            val connection = URL(pluginUrl).openConnection() as HttpURLConnection
+            connection.inputStream.use { input ->
+                file.outputStream().use { output ->
+                    write(input, output)
                 }
-                connection.disconnect()
-                file.setReadOnly() // Make it read-only (for Android 14+ to read dex files)
-
-                PluginRegistry.upsert(plugin)
-
-                file
-            } catch (_: Exception) {
-                null
             }
+            connection.disconnect()
+            file.setReadOnly() // Make it read-only (for Android 14+ to read dex files)
+
+            PluginRegistry.upsert(plugin)
+
+            file
         }
 
     suspend fun deletePluginFile(pluginUrl: String): Boolean = withContext(Dispatchers.IO) {

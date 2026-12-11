@@ -14,7 +14,7 @@ extension {
 
 dependencies {
     //noinspection UseTomlInstead
-    implementation("com.github.recloudstream.cloudstream:library:v4.8.0") {
+    implementation("com.github.recloudstream.cloudstream:library:v4.9.1") {
 
         // exclude dependencies guaranteed by source-api https://github.com/komikku-app/anikku/blob/main/source-api/build.gradle.kts
         exclude(group = "org.jetbrains.kotlinx", module = "kotlinx-serialization-json")
