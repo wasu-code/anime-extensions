@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.widget.Toast
 import androidx.core.net.toUri
-import androidx.preference.CheckBoxPreference
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
@@ -62,14 +61,10 @@ class CloudStreamSettings : FactorySettingsSource<PluginState>() {
     private lateinit var ui: FactorySettingsScreen
 
     override val adapter: ExtensionListAdapter<PluginState> = object : ExtensionListAdapter<PluginState> {
-        /** Installed plugins as of the last repo load, so [orphaned] doesn't need to hit the disk. */
-        @Volatile private var installedSnapshot: List<SitePlugin> = emptyList()
-
         override suspend fun load(repoUrl: String): LoadedRepo<PluginState> {
             val repoPlugins = PluginCache.get(repoUrl)
                 ?: RepositoryManager.getRepoPlugins(repoUrl).also { PluginCache.put(repoUrl, it) }
             val installedByUrl = PluginManager.getInstalledPlugins()
-                .also { installedSnapshot = it }
                 .associateBy { it.url }
 
             return LoadedRepo(
@@ -105,7 +100,7 @@ class CloudStreamSettings : FactorySettingsSource<PluginState>() {
         /** Installed plugins that none of the enabled repos lists. */
         override fun orphaned(): List<PluginState> {
             val listed = ui.filters.repos.flatMap { PluginCache.get(it).orEmpty() }.map { it.url }.toSet()
-            return installedSnapshot
+            return PluginManager.getInstalledPlugins()
                 .filter { it.url !in listed }
                 .sortedBy { it.name }
                 .map { PluginState(plugin = it, installed = true, updateAvailable = null, orphaned = true) }
