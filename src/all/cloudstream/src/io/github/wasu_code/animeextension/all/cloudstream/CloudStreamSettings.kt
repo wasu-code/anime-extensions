@@ -10,13 +10,11 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.TvType
-import kuchihige.utils.launchIO
-import kuchihige.utils.runOnMain
 import kuchihige.extensionfactory.ExtensionListAdapter
 import kuchihige.extensionfactory.ExtensionListFilters
+import kuchihige.extensionfactory.ExtensionState
 import kuchihige.extensionfactory.FactorySettingsScreen
 import kuchihige.extensionfactory.FactorySettingsSource
-import kuchihige.extensionfactory.ExtensionState
 import kuchihige.extensionfactory.FilterKey
 import kuchihige.extensionfactory.LoadedRepo
 import kuchihige.extensionfactory.ORPHANED_REPO_URL
@@ -24,6 +22,8 @@ import kuchihige.extensionfactory.runExtensionAction
 import kuchihige.extensionfactory.setExtensionState
 import kuchihige.extensionfactory.setManageDialog
 import kuchihige.extensionfactory.tryParseRepoName
+import kuchihige.utils.launchIO
+import kuchihige.utils.runOnMain
 import keiyoushi.utils.applicationContext as hostContext
 
 object PluginCache {
@@ -66,7 +66,7 @@ class CloudStreamSettings : FactorySettingsSource<PluginState>() {
                 repoPlugins.map { plugin ->
                     val local = installedByUrl[plugin.url]
                     PluginState(
-                        plugin = local ?: plugin,
+                        plugin = plugin,
                         installed = local != null,
                         updateAvailable = local != null && local.version < plugin.version,
                         orphaned = false,
@@ -113,7 +113,7 @@ class CloudStreamSettings : FactorySettingsSource<PluginState>() {
             summary = """
                 ${plugin.description}
                 ${plugin.tvTypes?.joinToString(" // ")}
-                version: ${plugin.version}
+                latest version: ${plugin.version}
                 status: ${STATUS_LABELS[plugin.status]}
                 ${if (ext.orphaned != false) "from: ${tryParseRepoName(plugin.repositoryUrl.orEmpty())}" else ""}
             """.trimIndent()
