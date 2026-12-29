@@ -1,5 +1,6 @@
 package io.github.wasu_code.animeextension.all.newpipe
 
+import AnikkuOnly
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -18,6 +19,7 @@ import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.Hoster.Companion.toHosterList
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
+import eu.kanade.tachiyomi.animesource.model.TimeStamp
 import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
@@ -321,7 +323,15 @@ class NewPipeSource(val service: StreamingService) : AnimeHttpSource(), AnikkuSo
         val url = baseUrl + episode.url
         val info = StreamInfo.getInfo(url)
 
-        // info.streamSegments
+        val timestamps: List<TimeStamp> = info.streamSegments.mapIndexed { index, segment ->
+            TimeStamp(
+                start = segment.startTimeSeconds.toDouble(),
+                end = info.streamSegments.getOrNull(index + 1)
+                    ?.startTimeSeconds?.toDouble()
+                    ?: info.duration.toDouble(),
+                name = segment.title,
+            )
+        }
 
         // Subtitles are provided in TTML format (for yt). Host app doesn't support ttml
         // val subtitleTracks = info.subtitles.map {Track(it.content, it.locale.language + it.format) }
@@ -405,7 +415,8 @@ class NewPipeSource(val service: StreamingService) : AnimeHttpSource(), AnikkuSo
                 videoTitle = "$quality ($resolution) $format$suffix",
                 videoUrl = content,
                 subtitleTracks = subtitleTracks,
-                audioTracks = audioTracks
+                audioTracks = audioTracks,
+                timestamps = timestamps
             )
         }
 
